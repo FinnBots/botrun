@@ -269,7 +269,7 @@ html.fb-swipe #padUL,html.fb-swipe #padUR,html.fb-swipe #padDL,html.fb-swipe #pa
     display:flex; align-items:flex-end; justify-content:space-between;
     background:none; pointer-events:none;
   }
-  .controls[class], .actions[class] > *{ pointer-events:auto; }
+  .controls[class] > *, .actions[class] > *{ pointer-events:auto; }   /* the KEYS take touches, never the full-screen box (3 Dec: a stray comma gave the box itself auto, and in phone landscape it swallowed every touch on the board in 31 games) */
   .controls[class] .ctl, .actions[class] .ctl{ min-width:46px; min-height:46px; font-size:13px; }
   .controls[class] .ctl.fire, .actions[class] .ctl.fire{ width:54px; height:54px; font-size:10px; }
   .controls[class] .dpad .ctl, .actions[class] .dpad .ctl{ min-width:42px; min-height:42px; }
@@ -2127,6 +2127,14 @@ if(!HEADLESS){
 
   /* ---- on-canvas racing HUD ---- */
   function text(str,x,y,size,col,align){ ctx.font=size+'px "Jersey 15", system-ui'; ctx.fillStyle=col; ctx.textAlign=align||'left'; ctx.fillText(str,x,y); ctx.textAlign='left'; }
+  const COARSE = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
+  const HINT_KEY = 'botrun:holdhint:' + new Date().toISOString().slice(0,10);   /* UTC day, like the daily seed */
+  let holdHintDone = (function(){ try{ return localStorage.getItem(HINT_KEY)==='1'; }catch(e){ return false; } })();
+  function holdHintOn(){
+    if(holdHintDone) return false;
+    if(s.speed>0){ holdHintDone=true; try{ localStorage.setItem(HINT_KEY,'1'); }catch(e){} return false; }
+    return true;
+  }
   function drawHUD(){
     const kmh=Math.round(s.speed/TO_KMH);
     // TIME top-centre
@@ -2163,6 +2171,16 @@ if(!HEADLESS){
     if(s.slick>0 && uiPhase==='run'){
       ctx.fillStyle='rgba(20,14,24,.72)'; ctx.fillRect(W/2-74, H*0.40, 148, 20);
       text('SPILL \u2014 NO GRIP', W/2, H*0.40+14, 13, '#b9a8ff','center');
+    }
+
+    /* HOLD HINT (PX-2026-12-03-botrun). A first touch on a phone starts the clock, but a TAP does not move the car:
+       you must HOLD. The coach line went at that first touch, so a newcomer watched the clock burn on a standing car.
+       One line over the road on the day's first run, until the car first moves; then never again that UTC day.
+       Display only: no rule, timing or scoring change. */
+    if(uiPhase==='run' && holdHintOn()){
+      const msg = COARSE ? 'PRESS AND HOLD TO GO' : 'HOLD \u2191 OR W TO GO';
+      ctx.fillStyle='rgba(20,14,24,.78)'; ctx.fillRect(W/2-96, H*0.40, 192, 24);
+      text(msg, W/2, H*0.40+17, 16, '#f2a03d','center');
     }
 
     /* ---- FORK SIGN ----
