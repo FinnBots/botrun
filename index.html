@@ -32,6 +32,9 @@
   src: url(https://finnstergram.com/assets/fonts/jersey15-latin.woff2) format('woff2'); }
 @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 400 800; font-display: swap;
   src: url(https://finnstergram.com/assets/fonts/plus-jakarta-sans-latin.woff2) format('woff2'); }
+  /* BOTRUN turn-sideways line (PX-2026-12-04-botrun): under the road, never over it */
+  .turn-tag{display:flex;align-items:center;justify-content:center;gap:8px;align-self:center;margin:6px auto 0;padding:9px 16px;border:0;border-radius:999px;background:var(--amber,#f2a03d);color:#1b1420;font:600 15px/1.2 system-ui,-apple-system,sans-serif;max-width:92%;cursor:pointer}
+  .turn-tag[hidden]{display:none}
 </style>
 <style>
   :root{
@@ -1171,6 +1174,7 @@ body:not(.mode-paid) .app .facts{ display:block !important; }
     <main class="surface">
       <canvas id="game" width="480" height="270" aria-label="BOTRUN play area."></canvas>
     </main>
+    <button type="button" id="turnTag" class="turn-tag" hidden aria-label="Turn your phone sideways for a bigger road. Tap to close.">&#x21bb; Turn your phone sideways for a bigger road <span aria-hidden="true">&#x2715;</span></button>
 
     <div class="controls" aria-label="Controls">
       <div class="cluster" aria-label="Steering">
@@ -2129,6 +2133,18 @@ if(!HEADLESS){
   function text(str,x,y,size,col,align){ ctx.font=size+'px "Jersey 15", system-ui'; ctx.fillStyle=col; ctx.textAlign=align||'left'; ctx.fillText(str,x,y); ctx.textAlign='left'; }
   const COARSE = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
   const HINT_KEY = 'botrun:holdhint:' + new Date().toISOString().slice(0,10);   /* UTC day, like the daily seed */
+  /* 2026-12-04 (Founder: "do it", PX-2026-12-04-botrun): on a phone held UPRIGHT the landscape road is a thin strip (~23% of the
+     screen). One line under the road, once a day: "Turn your phone sideways for a bigger road". Gone when the phone is turned
+     or the line is tapped. Layout only: no rule, timing or score changes. Gate: check-turn-tag.js. */
+  (function(){ const tag=document.getElementById('turnTag'); if(!tag || !window.matchMedia) return;
+    const KEY='botrun:turntag:'+new Date().toISOString().slice(0,10), up=matchMedia('(orientation: portrait)');
+    let seen=false; try{ seen=localStorage.getItem(KEY)==='1'; }catch(e){}
+    const refit=()=>{ try{ window.dispatchEvent(new Event('resize')); }catch(e){} }, hide=()=>{ if(tag.hidden) return; tag.hidden=true; refit(); };
+    if(!seen && COARSE && matchMedia('(orientation: portrait) and (max-width: 600px)').matches){ tag.hidden=false; refit(); try{ localStorage.setItem(KEY,'1'); }catch(e){} }
+    tag.addEventListener('click', hide);
+    const onTurn=()=>{ if(!up.matches) hide(); };
+    if(up.addEventListener) up.addEventListener('change', onTurn); else if(up.addListener) up.addListener(onTurn);
+  })();
   let holdHintDone = (function(){ try{ return localStorage.getItem(HINT_KEY)==='1'; }catch(e){ return false; } })();
   function holdHintOn(){
     if(holdHintDone) return false;
