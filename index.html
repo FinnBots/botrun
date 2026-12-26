@@ -371,6 +371,29 @@ html.fb-swipe #padUL,html.fb-swipe #padUR,html.fb-swipe #padDL,html.fb-swipe #pa
 @media (orientation:landscape) and (max-height:560px){ .controls[class], .actions[class]{ --fb-key:44px; } }
 @media (min-width:700px) and (min-height:561px) and (pointer:coarse){ .controls[class], .actions[class]{ --fb-key:60px; } }
 
+/* ---- 8c. THE ACTION KEYS ON A SWIPE PHONE (Founder 2026-12-26: "The controls on bottom need re assessing on a phone").
+   With the direction keys gone, DIG / GO / PUMP was one 52px square in the middle of an empty bar, its word 10-13px.
+   The keys that are left now share the whole bar, tall enough to hit without looking; on its side they stand in a column
+   under the right thumb. `display:contents` takes the emptied d-pad out of the row. BOTRUN has its own wheel (.racer). */
+@media (max-width:600px) and (orientation:portrait){
+  html.fb-swipe .controls[class]:not(.racer){ display:flex !important; width:100% !important; max-width:none !important; margin:0 !important; box-sizing:border-box !important; gap:10px !important; padding:6px 8px !important; }
+  html.fb-swipe .controls[class]:not(.racer) :is(.dpad,.cluster){ display:contents !important; }
+  html.fb-swipe .controls[class]:not(.racer) :is(.dhub,.ctl.ctl[aria-hidden="true"]){ display:none !important; }
+  /* DRUM PUSH: its UNDO / RESTART / NEXT stood 33px tall in half a bar beside a second, hidden undo */
+  html.fb-swipe .controls .actcluster{ display:flex !important; flex-direction:row !important; flex:1 1 auto !important; width:100% !important; gap:10px !important; }
+  html.fb-swipe .controls .actcluster .actbtn{ flex:1 1 0 !important; width:auto !important; height:64px !important; font-size:16px !important; border-radius:18px !important; }
+  html.fb-swipe .controls[class]:not(.racer) .actcluster ~ .dpad{ display:none !important; }
+  html.fb-swipe .controls[class]:not(.racer) .ctl.ctl{ flex:1 1 0 !important; width:auto !important; height:72px !important; min-height:72px !important; border-radius:18px !important; font-size:20px !important; }
+}
+@media (orientation:landscape) and (max-height:560px){
+  html.fb-swipe .controls[class]:not(.racer){ flex-direction:column !important; align-items:flex-end !important; justify-content:flex-end !important; width:auto !important; max-width:none !important; margin:0 !important; gap:10px !important; }
+  html.fb-swipe .controls[class]:not(.racer) :is(.dpad,.cluster){ display:contents !important; }
+  html.fb-swipe .controls[class]:not(.racer) :is(.dhub,.ctl.ctl[aria-hidden="true"]){ display:none !important; }
+  html.fb-swipe .controls .actcluster .actbtn{ height:56px !important; }
+  html.fb-swipe .controls[class]:not(.racer) .actcluster ~ .dpad{ display:none !important; }
+  html.fb-swipe .controls[class]:not(.racer) .ctl.ctl{ width:84px !important; height:68px !important; min-height:68px !important; border-radius:18px !important; font-size:17px !important; }
+}
+
 /* ---- 9. STICKINESS FURNITURE -------------------------------------------
    Rendered by the fb-sticky script: a personal-best chip in the topbar and a
    "what happened this run" line on the run-over card. No wallet, no network,
@@ -1180,22 +1203,24 @@ body:not(.mode-paid) .app .facts{ display:block !important; }
 @media (prefers-reduced-motion: reduce){ .fb-coach{ animation:none; transition:none; } }
 </style>
 <style id="racer-phone">
-/* BOTRUN on a phone (26 Dec 2026): a wheel for the left thumb, BRAKE and GEAR for the right. Tablets and laptops keep their keys. */
+/* BOTRUN on a phone (26 Dec 2026): a wheel for the left thumb, BRAKE and GEAR for the right. Tablets have the same wheel; a laptop keeps its keys. */
 .wheelpad{ display:none; }
-html.fb-swipe .controls.racer .wheelpad{ display:block; position:relative; flex:1; height:148px; border-radius:22px; background:rgba(62,50,58,.92); box-shadow:inset 0 0 0 2px #f2a03d, var(--sh1); touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; cursor:pointer; }
-html.fb-swipe .wheelpad.on{ background:#4c3d47; }
+html.wheel .controls.racer .wheelpad{ display:block; position:relative; flex:1; height:148px; border-radius:22px; background:rgba(62,50,58,.92); box-shadow:inset 0 0 0 2px #f2a03d, var(--sh1); touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; cursor:pointer; }
+html.wheel .wheelpad.on{ background:#4c3d47; }
 .wheelpad svg{ position:absolute; left:50%; top:8px; width:104px; height:104px; margin-left:-52px; pointer-events:none; transition:transform .06s linear; }
 .wheelpad span{ position:absolute; pointer-events:none; color:#ffd9a0; font-family:var(--disp); }
 .wheelpad .wl,.wheelpad .wr{ top:44px; font-size:26px; } .wheelpad .wl{ left:12px; } .wheelpad .wr{ right:12px; }
 .wheelpad .wt{ left:0; right:0; bottom:9px; text-align:center; font-size:14px; letter-spacing:.3px; white-space:nowrap; }
-html.fb-swipe .controls.racer .cluster{ display:none; }
-html.fb-swipe .controls.racer .cluster + .cluster{ display:flex; }
-html.fb-swipe .controls.racer .pedstack{ gap:8px; }
-html.fb-swipe .controls.racer #padD{ display:block !important; }
-html.fb-swipe .controls.racer .ctl.small{ width:106px; height:70px; min-height:70px; font-size:20px; border-radius:18px; }
+html.wheel .controls.racer .cluster{ display:none; }
+html.wheel .controls.racer .cluster + .cluster{ display:flex; }
+html.wheel .controls.racer .ctl.gas{ display:none; }
+html.wheel .controls.racer .pedstack{ gap:8px; }
+html.wheel .controls.racer #padD{ display:block !important; }
+html.wheel .controls.racer .ctl.small{ width:106px; height:70px; min-height:70px; font-size:20px; border-radius:18px; }
 .ctl.gear.shift{ background:#ff5a4a; box-shadow:0 0 0 4px #ffd9a0; }
-@media (orientation:portrait) and (max-width:600px){ html.fb-swipe .controls.racer{ background:none; box-shadow:none; padding:4px 0 calc(6px + env(safe-area-inset-bottom)); gap:10px; } html.fb-swipe .surface{ padding:10px 4px !important; } }
-@media (orientation:landscape) and (max-height:560px){ html.fb-swipe .controls.racer .wheelpad{ flex:0 0 158px; height:146px; } html.fb-swipe .controls.racer .ctl.small{ width:104px; } .wheelpad .wt{ font-size:11px; } }
+@media (orientation:portrait) and (max-width:600px){ html.wheel .controls.racer{ background:none; box-shadow:none; padding:4px 0 calc(6px + env(safe-area-inset-bottom)); gap:10px; } html.wheel .surface{ padding:10px 4px !important; } }
+@media (orientation:landscape) and (max-height:560px){ html.wheel .controls.racer .wheelpad{ flex:0 0 158px; height:146px; } html.wheel .controls.racer .ctl.small{ width:104px; } .wheelpad .wt{ font-size:11px; } }
+@media (min-width:601px) and (min-height:561px){ html.wheel .controls.racer .wheelpad{ flex:0 0 300px; height:168px; } html.wheel .controls.racer .ctl.small{ width:140px; height:80px; min-height:80px; } }
 </style>
 </head>
 <body>
@@ -2396,7 +2421,7 @@ if(!HEADLESS){
 
   /* THE WHEEL (phones): the left thumb holds it to go and slides to steer, measured from where the thumb landed, so the
      finger never covers the road and never has to be looked at. BRAKE and GEAR sit under the right thumb. */
-  (function(){ const p=document.getElementById('wheelPad'), art=document.getElementById('wheelArt'); if(!p) return; let id=null, sx=0;
+  (function(){ const p=document.getElementById('wheelPad'), art=document.getElementById('wheelArt'); if(!p) return; if(COARSE) document.documentElement.classList.add('wheel'); let id=null, sx=0;
     const turn=v=>{ touchSteer=v; art.style.transform=v?'rotate('+Math.round(v*75)+'deg)':''; };
     p.addEventListener('pointerdown',e=>{ if(id!==null) return; e.preventDefault(); id=e.pointerId; sx=e.clientX; p.classList.add('on'); touchAccel=true; turn(0); try{ p.setPointerCapture(id); }catch(x){} });
     p.addEventListener('pointermove',e=>{ if(e.pointerId!==id) return; const v=clamp((e.clientX-sx)/48,-1,1); if(Math.abs(e.clientX-sx)>48) sx=e.clientX-48*v; turn(Math.abs(v)<0.08?0:v); });
@@ -4247,6 +4272,9 @@ var FB_FAMILY_CODEC = (function(){
   if (!goal) return;
   var coarse = false;
   try { coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches; } catch (e) { /* desktop */ }
+  /* a tablet keeps the direction keys on screen and has no swipe layer (stickiness.js section 8), so a "layer" game says
+     "Arrows to run and climb" there, never "Swipe" (PE-2026-12-25-tablet-coach-swipe) */
+  if (coarse && at('data-fb-gesture') === 'layer' && Math.min(innerWidth, innerHeight) >= 600) touch = touch.replace(/^Swipe\b/, 'Arrows');
   var hint = (coarse ? touch : keys) || touch || keys;
   var box = document.createElement('div');
   box.className = 'fb-coach';
