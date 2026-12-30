@@ -1226,6 +1226,7 @@ body:not(.mode-paid) .app .facts{ display:block !important; }
 /* BOTRUN on a phone (26 Dec 2026): a wheel for the left thumb, BRAKE and GEAR for the right. Tablets have the same wheel; a laptop keeps its keys. */
 .wheelpad{ display:none; }
 html.wheel .controls.racer .wheelpad{ display:block; position:relative; flex:1; height:148px; border-radius:22px; background:rgba(62,50,58,.92); box-shadow:inset 0 0 0 2px #f2a03d, var(--sh1); touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; cursor:pointer; }
+body.mode-paid .wheelpad .wt.free, body:not(.mode-paid) .wheelpad .wt.paid{ display:none; }
 html.wheel .wheelpad.on{ background:#4c3d47; }
 .wheelpad svg{ position:absolute; left:50%; top:8px; width:104px; height:104px; margin-left:-52px; pointer-events:none; transition:transform .06s linear; }
 .wheelpad span{ position:absolute; pointer-events:none; color:#ffd9a0; font-family:var(--disp); }
@@ -1285,9 +1286,9 @@ html.wheel .controls.racer .ctl.small{ width:106px; height:70px; min-height:70px
     </main>
 
     <div class="controls racer" aria-label="Controls">
-      <div class="wheelpad" id="wheelPad" role="button" aria-label="Hold to go, slide left or right to steer">
+      <div class="wheelpad" id="wheelPad" role="button" aria-label="Slide left or right to steer; in a Paid run, hold to go">
         <svg id="wheelArt" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="41" fill="none" stroke="#160f14" stroke-width="17"/><circle cx="50" cy="50" r="41" fill="none" stroke="#f2a03d" stroke-width="11"/><path d="M12 47h76M50 50v38" stroke="#160f14" stroke-width="15"/><path d="M12 47h76M50 50v38" stroke="#e9d8b8" stroke-width="9"/><circle cx="50" cy="48" r="14" fill="#d63d33" stroke="#160f14" stroke-width="4"/><path d="M45 9h10" stroke="#fff" stroke-width="9"/></svg>
-        <span class="wl">&#9664;</span><span class="wr">&#9654;</span><span class="wt">HOLD TO GO &middot; SLIDE TO STEER</span>
+        <span class="wl">&#9664;</span><span class="wr">&#9654;</span><span class="wt free">SLIDE TO STEER</span><span class="wt paid">HOLD TO GO &middot; SLIDE TO STEER</span>
       </div>
       <div class="cluster" aria-label="Steering">
         <button class="ctl steerbtn" id="padL" type="button" aria-label="Steer left">◀</button>
@@ -1318,8 +1319,9 @@ html.wheel .controls.racer .ctl.small{ width:106px; height:70px; min-height:70px
       <h2 id="rulesTitle">HOW TO PLAY</h2>
       <ul class="rules">
         <li><b>Beat the clock.</b> Reach each CHECK POINT before TIME hits 0 — crossing it <b>adds</b> time. Five stages to a GOAL.</li>
-        <li><b>On a phone:</b> hold the wheel to go, slide it left or right to steer. BRAKE and GEAR are on the right.</li>
-        <li><b>On a keyboard:</b> arrows or WASD steer, go and brake. Space changes gear.</li>
+        <li><b>In free play the car drives itself</b> and changes gear. You steer: slide the wheel, or use the arrows.</li>
+        <li><b>In a Paid run you drive:</b> hold the wheel (or the up arrow) to go. GEAR or Space changes gear.</li>
+        <li><b>Keys:</b> arrows or WASD steer and brake. On a phone, BRAKE and GEAR are on the right.</li>
         <li><b>Two gears:</b> L is quick but tops out ~180; H is slow off the line but reaches ~293 — shift up near L's redline.</li>
         <li>The road <b>forks</b> after each stage — the lane you're in picks the route. Pass traffic for points; a crash costs seconds, not the clock.</li>
       </ul>
@@ -2298,7 +2300,8 @@ if(!HEADLESS){
   let holdHintDone = (function(){ try{ return localStorage.getItem(HINT_KEY)==='1'; }catch(e){ return false; } })();
   function holdHintOn(){
     if(holdHintDone) return false;
-    if(s.speed>0){ holdHintDone=true; try{ localStorage.setItem(HINT_KEY,'1'); }catch(e){} return false; }
+    if(selfDrive()) return false;
+    if(s.speed>MAX_L*0.35){ holdHintDone=true; try{ localStorage.setItem(HINT_KEY,'1'); }catch(e){} return false; }
     return true;
   }
   function drawHUD(){
@@ -2391,7 +2394,7 @@ if(!HEADLESS){
     ctx.textAlign='left';
   }
   function drawStation(){ if(stationT<=0) return; ctx.textAlign='center'; text('\u266A '+RADIO.names[radioSel], W/2, H-34, 14, '#f2a03d','center'); ctx.textAlign='left'; }
-  function drawGame(){ renderRoad(); drawHero(); drawHUD(); drawStation(); }
+  function drawGame(){ renderRoad(); drawHero(); drawHUD(); drawSay(); drawStation(); }
   function drawIdle(){ ctx.fillStyle='#20150f'; ctx.fillRect(0,0,W,H); ctx.textAlign='center'; text('BOTRUN', W/2, H/2-6, 34,'#f2a03d','center'); text('paid — press Play', W/2, H/2+20, 14,'#fff','center'); ctx.textAlign='left'; }
 
   function draw(){
@@ -2404,7 +2407,7 @@ if(!HEADLESS){
   /* ================= INPUT ============================================= */
   const key={left:false,right:false,accel:false,brake:false};
   let touchSteer=null, touchAccel=false;
-  function gearToggle(){ s.inGearToggle=true; setTimeout(()=>{ s.inGearToggle=false; },30); }
+  function gearToggle(){ handGear=true; s.inGearToggle=true; setTimeout(()=>{ s.inGearToggle=false; },30); }
 
   // keyboard
   const KMAP={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'accel',ArrowDown:'brake',a:'left',d:'right',w:'accel',s:'brake',A:'left',D:'right',W:'accel',S:'brake'};
@@ -2455,7 +2458,31 @@ if(!HEADLESS){
     s.inSteer=clamp(steer,-1,1);
     s.inAccel = key.accel || touchAccel;
     s.inBrake = key.brake;
+    /* FREE PLAY DRIVES ITSELF (30 Dec 2026). 12 players in 28 days, 7 gone before 30 s: a tap or a click started the clock and the
+       car stood still, because GO had to be HELD, and one tap also put the hold hint away for the day. In free play the engine now
+       holds the pedal and changes up at the redline; the player steers and brakes. A gear change made by hand is left alone until
+       the car is slow again. A Paid run is driven by hand, exactly as before. */
+    if(selfDrive()){
+      s.inAccel=true;
+      if(s.speed<MAX_L*0.5) handGear=false;
+      if(!handGear && s.gear==='L' && s.speed>MAX_L*0.93 && !s.inBrake && s.crash<=0) s.inGearToggle=true;
+      else if(!handGear) s.inGearToggle=false;
+    }
   }
+  let handGear=false;
+  function selfDrive(){ return !paidActive && !document.body.classList.contains('mode-paid'); }
+  /* Bot 2969 talks while he drives. Free play only; the lines take turns, nothing is random. */
+  const SAY={ start:["I'LL DO THE GO. YOU STEER!","SEAT BELT ON. ANTENNAS IN."], shunt:["SORRY! MY INDICATOR IS SHY.","HE STOPPED. I DID NOT.","WE SHOULD SWAP PHONE NUMBERS."],
+    bin:["WHO PUT THAT THERE?","I MEANT TO DO THAT.","MY HEART LIGHT FELL OFF. FOUND IT."], slick:["WHO SPILLED THEIR LUNCH?","I AM DANCING. HELP."],
+    check:["MORE TIME! I LOVE THAT SIGN.","NEW ROAD! SMELLS OF TOAST."], off:["THIS IS NOT A ROAD.","THE ROAD MISSES US."] };
+  const sayN={}; let sayT=0, sayText='', offT=0;
+  function say(k){ if(!selfDrive()) return; const n=sayN[k]=(sayN[k]||0)+1; sayText=SAY[k][(n-1)%SAY[k].length]; sayT=2600; }
+  function drawSay(){ if(sayT<=0 || !selfDrive() || uiPhase!=='run') return;
+    ctx.font='17px "Jersey 15", system-ui'; const w=ctx.measureText(sayText).width+24, y=80;
+    ctx.globalAlpha=Math.min(1,sayT/300); ctx.fillStyle='#fff8ee'; ctx.strokeStyle='#3e323a'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.rect(W/2-w/2,y,w,25); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W/2-14,y+25); ctx.lineTo(W/2-6,y+34); ctx.lineTo(W/2+2,y+25); ctx.fill();
+    text(sayText, W/2, y+18, 17, '#3e323a','center'); ctx.globalAlpha=1; }
 
   /* ================= FLOW ============================================== */
   /* First-minute review, 2026-11-21: every race opened on a RADIO menu (pick a theme, then GO) — one more screen to
@@ -2506,17 +2533,17 @@ if(!HEADLESS){
   /* ================= MAIN LOOP ========================================= */
   let last=performance.now(), acc=0; const TICK=1000/60;
   function frame(now){ let dt=now-last; last=now; if(dt>100)dt=100;
-    if(uiPhase==='ready'){ readyT-=dt; if(readyT<=0){ uiPhase='run'; } }
+    if(uiPhase==='ready'){ readyT-=dt; if(readyT<=0){ uiPhase='run'; handGear=false; offT=0; say('start'); } }
     if(uiPhase==='run' && s.phase==='play' && !rulesO.classList.contains('show')){
       applyInput(); acc+=dt; let guard=0;
       while(acc>=TICK && s.phase==='play' && guard<5){ acc-=TICK; const ev=stepGame(s,TICK);
         if(ev.gear) sfx('gear');
         if(ev.pass) sfx('pass');
-        if(ev.crash==='shunt') sfx('shunt');
-        if(ev.crash==='bin'){ sfx('bin'); }
-        if(ev.slick) sfx('slick');
-        if(ev.checkpoint){ sfx('check'); flashCheck=1400; flashText='EXTEND +'+ev.checkpoint; }
-        if(ev.rumble && Math.floor(s.timeMs/90)%2===0) {}
+        if(ev.crash==='shunt'){ sfx('shunt'); say('shunt'); }
+        if(ev.crash==='bin'){ sfx('bin'); say('bin'); }
+        if(ev.slick){ sfx('slick'); say('slick'); }
+        if(ev.checkpoint){ say('check'); sfx('check'); flashCheck=1400; flashText='EXTEND +'+ev.checkpoint; }
+        if(ev.rumble && s.crash<=0){ offT+=TICK; if(offT>900 && sayT<=0){ say('off'); offT=-4000; } } else if(offT>0) offT=0;
         guard++; }
       if(flashCheck>0) flashCheck-=dt;
       // sub-9s tick beep
@@ -2525,6 +2552,7 @@ if(!HEADLESS){
     } else { acc=0; }
     if(uiPhase==='run' && s.phase==='play') ended=false;
     if(stationT>0) stationT-=dt;
+    if(sayT>0 && uiPhase==='run') sayT-=dt;
     syncHUD(); draw(); requestAnimationFrame(frame);
   }
   let ended=false, beepSec=-1;
@@ -4214,7 +4242,7 @@ var FB_FAMILY_CODEC = (function(){
   }catch(e){ /* the family layer must never break a game */ }
 })();
 </script>
-<script id="fb-coach" data-fb-goal="Race to each checkpoint before time runs out." data-fb-touch="Hold the wheel to go · slide to steer" data-fb-keys="Arrows or WASD steer and accelerate · Space shifts gear" data-fb-gesture="native">
+<script id="fb-coach" data-fb-goal="Race to each checkpoint before time runs out." data-fb-touch="The car drives itself · slide the wheel to steer" data-fb-keys="The car drives itself · arrows steer and brake" data-fb-gesture="native">
 /* FinnBots COACH LAYER — the first 30 seconds (brief 1, 2026-10-27).
    Founder: "First 30 seconds of each of the six: starts instantly, the goal is obvious without reading, the first
    death/win feels good." Before this, a first-time player landed on a 115-193 word How to play card and had to read
